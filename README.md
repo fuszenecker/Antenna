@@ -6,6 +6,7 @@ távolságra, és ki hallotta valójában a jelemet.
 | Kérdés | Eszköz |
 | --- | --- |
 | A dipól melyik része számít a legtöbbet? | [Árameloszlás és kisugárzott energia](#dipólantenna-árameloszlás-és-kisugárzott-energia) |
+| Milyen magasra tegyem a dipólt? | [NEC-szimuláció](#milyen-magasra-tedd-nec-szimuláció) |
 | Milyen frekvencián érek el egy adott távolságot? | [`src/frequencies`](#muf-luf-kalkulátor) |
 | Mely kontinenseken és milyen jelszinttel vettek? | [RBN-statisztikák](#rbn-statisztikák-ki-hallott-engem) |
 
@@ -61,8 +62,43 @@ $$
 - Ezért a dipól közepét érdemes a legmagasabbra és a vezető tárgyaktól a legtávolabbra tenni. A végek
   lehajtása (például inverted V-nél) ehhez képest keveset ront.
 
-> A modell az áram négyzetével súlyoz, és nem számol a szakaszok kölcsönhatásával. Szemléltetésre és
-> telepítési döntésekhez jó; pontos sugárzási képhez NEC-alapú szimuláció kell.
+> A modell az áram négyzetével súlyoz, és nem számol a szakaszok kölcsönhatásával, ezért szemléltetésre és
+> telepítési döntésekhez való. A koszinuszos árameloszlás viszont jó közelítés: a NEC-szimulációval kapott
+> áramokból számolva a középső 50%-ra 80,6% jön ki 81,8% helyett.
+
+## Milyen magasra tedd? NEC-szimuláció
+
+A [`nec/dipole.py`](nec/dipole.py) a `nec2c` programmal szimulál egy 10,26 m hosszú, 14,175 MHz-es dipólt
+átlagos föld felett (εr = 13, σ = 0,005 S/m). A nyereség a huzalra merőleges irányra vonatkozik:
+
+| Magasság | Impedancia | SWR (50 Ω) | Legerősebb irány | 10°-on | 20°-on | 30°-on | 60°-on | 90°-on |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0,15 λ = 3,2 m | 62 + j19 Ω | 1,5 | 88° | −6,4 dBi | −1,0 dBi | 1,7 dBi | 5,0 dBi | 5,5 dBi |
+| 0,25 λ = 5,3 m | 82 + j14 Ω | 1,7 | 59° | −3,7 dBi | 1,5 dBi | 3,9 dBi | 5,8 dBi | 5,7 dBi |
+| 0,35 λ = 7,4 m | 86 − j3 Ω | 1,7 | 40° | −1,3 dBi | 3,6 dBi | 5,5 dBi | 5,0 dBi | 3,4 dBi |
+| 0,50 λ = 10,6 m | 67 − j9 Ω | 1,4 | 27° | 2,5 dBi | 6,7 dBi | 7,4 dBi | −1,0 dBi | −5,2 dBi |
+| 0,75 λ = 15,9 m | 75 + j7 Ω | 1,5 | 19° | 5,0 dBi | 7,3 dBi | 3,7 dBi | 4,8 dBi | 6,0 dBi |
+| 1,00 λ = 21,1 m | 70 − j5 Ω | 1,4 | 14° | 6,9 dBi | 5,8 dBi | −10,2 dBi | 3,7 dBi | −5,3 dBi |
+
+![A dipól függőleges iránykarakterisztikája 0,25, 0,5 és 1 hullámhossz magasan](nec/dipole_pattern.svg)
+
+**Mit jelent ez a gyakorlatban?**
+
+- **Belföldre és a közeli országokba** a meredek szög kell: 0,15–0,25 λ magasan a dipól főleg fölfelé sugároz.
+- **DX-re** a magasság számít. Ha 0,25 λ-ról 0,5 λ-ra emeled, 10°-on 6,2 dB-t nyersz, vagyis mintha négyszeres
+  teljesítménnyel adnál.
+- **1 λ magasan 30° körül mély lyuk van**, ezért a közepes távolságok gyengülhetnek.
+- Az SWR mindegyik magasságban 2 alatt marad, tehát a jó SWR semmit nem árul el a kilövési szögről.
+
+Hogy melyik távolsághoz milyen szög kell, azt a következő szakasz kalkulátora mutatja meg.
+
+```bash
+sudo apt install nec2c python3-numpy python3-matplotlib
+python3 nec/dipole.py      # kiírja a táblázatokat, és újrarajzolja az ábrát
+```
+
+Más sávhoz a szkript elején írd át a `FREQUENCY` értékét. A hullámhosszban megadott magasságokra az
+eredmény nagyjából minden sávon hasonló, de a talaj hatása változik a frekvenciával.
 
 ## MUF-LUF kalkulátor
 
@@ -79,21 +115,39 @@ Példa: f0F2 = 6,5 MHz, fmin = 2,0 MHz, a réteg magassága 300 km (`dotnet run 
 | Távolság | Kilövési szög | LUF – MUF | Optimális |
 | ---: | ---: | ---: | ---: |
 | 0 km | 90° | 2,0 – 6,5 MHz | 5,2 – 5,9 MHz |
-| 300 km | 63° | 2,2 – 7,3 MHz | 5,8 – 6,5 MHz |
-| 500 km | 50° | 2,6 – 8,5 MHz | 6,8 – 7,6 MHz |
-| 1000 km | 31° | 3,9 – 12,6 MHz | 10,1 – 11,4 MHz |
+| 300 km | 62° | 2,2 – 7,3 MHz | 5,8 – 6,5 MHz |
+| 500 km | 48° | 2,6 – 8,4 MHz | 6,7 – 7,6 MHz |
+| 1000 km | 28° | 3,7 – 12,1 MHz | 9,6 – 10,9 MHz |
+| 2000 km | 12° | 5,6 – 18,3 MHz | 14,6 – 16,5 MHz |
+| 3000 km | 4° | 6,6 – 21,3 MHz | 17,1 – 19,2 MHz |
 
-A program 3000 km-ig, 100 km-es lépésekben számol, a kimenete kész Markdown-táblázat. A képletek:
+A program 100 km-es lépésekben számol az egy ugrással elérhető legnagyobb távolságig (itt 3836 km),
+legfeljebb 4000 km-ig. A kimenete kész Markdown-táblázat. Tizedesvesszőt és tizedespontot is elfogad.
+
+### Hogyan számol?
+
+A Föld gömb, a réteg pedig tükör $h$ magasságban. $R$ = 6371 km, $d$ a távolság, $\theta$ ennek a fele a Föld
+középpontjából nézve, $\beta$ a kilövési szög, $\varphi$ pedig a beesési szög a rétegnél:
 
 $$
-\alpha = \arctan\frac{h}{d/2}, \qquad
-\mathrm{MUF} = \frac{f_0F_2}{\sin\alpha}, \qquad
-\mathrm{LUF} \approx \frac{f_{min}}{\sin\alpha}, \qquad
+\theta = \frac{d}{2R}, \qquad
+\tan\beta = \frac{\cos\theta - \frac{R}{R+h}}{\sin\theta}, \qquad
+\varphi = 90^\circ - \beta - \theta
+$$
+
+$$
+\mathrm{MUF} = \frac{f_0F_2}{\cos\varphi}, \qquad
+\mathrm{LUF} \approx \frac{f_{min}}{\cos\varphi}, \qquad
 f_{opt} = 0{,}8 \ldots 0{,}9 \cdot \mathrm{MUF}
 $$
 
-> A számítás sík Földdel és egyetlen ugrással dolgozik, így nagy távolságon optimista, a LUF pedig
-> csak közelítés. [.NET 10 SDK](https://dotnet.microsoft.com/download) szükséges hozzá.
+A görbület nagy távolságon sokat számít: sík Földdel 3000 km-re 33,1 MHz jönne ki 21,3 MHz helyett.
+
+> A valódi ionoszféra nem tükör, a magassága és az f0F2 az út mentén is változik. A MUF-hoz az ugrás
+> felezőpontja feletti ionogram való. A LUF csak durva becslés, mert a D-réteg csillapításától, a
+> teljesítménytől és a zajtól is függ.
+
+[.NET 10 SDK](https://dotnet.microsoft.com/download) szükséges hozzá. Tesztek: `dotnet test` a repó gyökerében.
 
 ## RBN-statisztikák: ki hallott engem?
 
@@ -133,7 +187,8 @@ Szerver nélkül, SQLite-tal is megy: [`RBN_stats.md`](RBN_stats.md).
 | [`import_rbn.sh`](import_rbn.sh) | RBN-előzmények letöltése és betöltése PostgreSQL-be |
 | [`RBN_stats_pg.md`](RBN_stats_pg.md) | PostgreSQL-séma, indexek, import, lekérdezések |
 | [`RBN_stats.md`](RBN_stats.md) | Ugyanez SQLite-ra |
-| [`src/frequencies`](src/frequencies) | MUF-LUF kalkulátor (C#) |
+| [`src/frequencies`](src/frequencies), [`tests`](tests) | MUF-LUF kalkulátor (C#) és a tesztjei |
+| [`nec/dipole.py`](nec/dipole.py) | A dipól NEC-szimulációja (Python, `nec2c`) |
 
 ## Licenc
 

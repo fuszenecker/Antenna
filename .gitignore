@@ -1,0 +1,8 @@
+bin/
+obj/
+
+# import_rbn.sh
+rbn_import/
+
+# nec/dipole.py
+__pycache__/
