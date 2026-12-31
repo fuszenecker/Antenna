@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Nyomtatható A4-es Smith-diagram (impedancia és admittancia).
+"""Nyomtatható, angol feliratú A4-es Smith-diagram (impedancia és admittancia).
 
 Használat:   python3 smith_diagram.py [kimenet.pdf]
+             Kimenet nélkül a szkript melletti smith_diagram.pdf-et írja felül.
 Függőségek:  pip install numpy matplotlib
-Betűtípusok: Carlito és Crimson Text; ha nincsenek telepítve, DejaVu Sans / Serif.
+Betűtípusok: a Crimson Text a fonts mappából jön; a Carlitót telepíteni kell, különben
+             figyelmeztet, és DejaVu Sansszal helyettesíti.
 
 Minden hossz mm-ben értendő, az origó a lap bal alsó sarka.
 """
 import sys
+from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
@@ -22,6 +25,9 @@ X0, Y0, R = 105, 167, 76          # a diagram középpontja és sugara
 MARGIN_L, MARGIN_R = 12, 198      # a tartalom bal és jobb széle
 R_B = 80.2                        # a b-skála alapköre
 R_LAMBDA, R_ANGLE = 85.6, 91      # a két körskála sugara
+
+HERE = Path(__file__).resolve().parent
+OUTPUT = HERE / "smith_diagram.pdf"
 
 MAIN = (0.2, 0.5, 1, 2, 5)        # végighúzott vonalak (z: folytonos, y: szaggatott)
 AXIS_LABELS = (.1, .2, .3, .4, .5, .6, .7, .8, .9, 1, 1.2, 1.4, 1.6, 1.8, 2, 3, 4, 5, 10, 20)
@@ -40,9 +46,13 @@ DASH_G1 = (3.0, 2.1)              # ugyanez a g = 1 körre: hosszabb vonalka, ki
 
 BLACK, TEXT, LABEL_Y, HEAD, GRID = "k", "#1a1a1a", "#2e2e2e", "#444", "#cdcdcd"
 
+for _file in sorted((HERE / "fonts").glob("*.ttf")):
+    font_manager.fontManager.addfont(_file)
 _have = {f.name for f in font_manager.fontManager.ttflist}
 SANS = [n for n in ("Carlito", "DejaVu Sans") if n in _have]
-SERIF = [n for n in ("Crimson Text", "Carlito", "DejaVu Serif") if n in _have]
+SERIF = ["Crimson Text"]
+if "Carlito" not in _have:
+    print("Figyelem: a Carlito betűtípus nincs telepítve, a kimenet eltér a repóban lévőtől.", file=sys.stderr)
 plt.rcParams.update({"pdf.fonttype": 42, "font.family": SANS, "text.color": TEXT})
 
 # --------------------------------------------------------------- segédfüggvények
@@ -59,8 +69,8 @@ def pt(mm):
 
 
 def num(v):
-    """Szám tizedesvesszővel és valódi mínuszjellel."""
-    return f"{v:g}".replace(".", ",").replace("-", "−")
+    """Szám tizedesponttal és valódi mínuszjellel."""
+    return f"{v:g}".replace("-", "−")
 
 
 def gamma(z):
@@ -202,17 +212,17 @@ def draw_radial_scales():
     from_rl = lambda db: 10 ** (-db / 20)
     from_pct = lambda p: np.sqrt(p / 100)
     top, bottom = 53, 36.5
-    draw_radial_scale(top, -1, "visszavert feszültség aránya, |Γ|",
+    draw_radial_scale(top, -1, "reflection coefficient, |Γ|",
                       np.arange(0, 1, .02),
                       [(k / 10, num(k / 10)) for k in range(1, 11)])
     draw_radial_scale(top, +1, "SWR",
                       [from_swr(s) for s in (*np.arange(1.1, 3, .1), *np.arange(3, 5, .5), *range(5, 10))],
                       [(from_swr(s), num(s)) for s in
                        (1.2, 1.4, 1.6, 1.8, 2, 2.5, 3, 4, 5, 10, 20)] + [(1, "∞")])
-    draw_radial_scale(bottom, -1, "visszavert teljesítmény, %",
+    draw_radial_scale(bottom, -1, "reflected power, %",
                       [from_pct(p) for p in range(5, 100, 5)],
                       [(from_pct(p), num(p)) for p in (1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100)])
-    draw_radial_scale(bottom, +1, "reflexiós csillapítás, RL (dB)",
+    draw_radial_scale(bottom, +1, "return loss, RL (dB)",
                       [from_rl(d) for d in np.arange(.5, 10, .5)],
                       [(from_rl(d), num(d)) for d in (25, 20, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1, 0)])
     line([X0, X0], [bottom - 1.5, top + 9.7], LW_SCALE)      # a középpont vonala
@@ -220,38 +230,41 @@ def draw_radial_scales():
 
 # ---------------------------------------------------------- fejléc és jelmagyarázat
 def draw_texts():
-    ax.text(12, 284, "Smith-diagram", fontsize=21, weight="bold", family=SERIF, va="center")
-    ax.text(12, 277.5, "impedancia és admittancia",
+    ax.text(12, 284, "Smith chart", fontsize=21, weight="bold", family=SERIF, va="center")
+    ax.text(12, 277.5, "impedance and admittance",
             fontsize=9.5, style="italic", family=SERIF, va="center")
-    for x, y, label, x1, x2 in ((90, 284, "Megnevezés:", 109, 198), (90, 276, "f:", 94, 118),
-                                (123, 276, "Z₀:", 129, 150), (155, 276, "Dátum:", 166, 198)):
+    y = 284
+    for x, label, x1, x2, unit in ((80, "f:", 84, 107, "MHz"), (120, "Z₀:", 126, 146, "Ω"),
+                                   (155, "Date:", 164, MARGIN_R, "")):
         ax.text(x, y + .3, label, fontsize=8.5, color=HEAD, va="bottom")
         line([x1, x2], [y, y], LW_RING)
-    x_list = 150.4
-    ax.text(x_list, 268.6, "skálák belülről kifelé", fontsize=8.5, weight="bold", style="italic", family=SERIF)
-    for k, name in enumerate(("normált reaktancia (x)", "normált szuszceptancia (b)",
-                              "hullámhossz (λ) az antennától az adó felé", "reflexiós tényező (Γ) szöge")):
-        ax.text(x_list, 265 - 3.5 * k, f"{k + 1}.", fontsize=7.5)
-        ax.text(x_list + 3.5, 265 - 3.5 * k, name, fontsize=7.5)
+        ax.text(x2 + 1.2, y + .3, unit, fontsize=8.5, color=HEAD, va="bottom")
+    x_list = 159.9
+    ax.text(x_list, 275.6, "scales, from the inside out", fontsize=8.5, weight="bold", style="italic", family=SERIF)
+    for k, name in enumerate(("normalized reactance (x)", "normalized susceptance (b)",
+                              "normalized length (l/λ)", "angle of reflection coefficient (Γ)")):
+        ax.text(x_list, 272 - 3.5 * k, f"{k + 1}.", fontsize=7.5)
+        ax.text(x_list + 3.5, 272 - 3.5 * k, name, fontsize=7.5)
     values = " / ".join(num(v) for v in MAIN)
     line([12, 24], [16, 16], LW_Z)
-    ax.text(26, 16, f"z = r + jx, fekete: {values}", fontsize=8, va="center")
-    line([139.5, 151.5], [16, 16], LW_Y, ls=(0, DASH))
-    ax.text(MARGIN_R, 16, f"y = g + jb, szaggatott: {values}", fontsize=8, color=LABEL_Y, ha="right", va="center")
+    ax.text(26, 16, f"z = r + jx, solid: {values}", fontsize=8, va="center")
+    line([141.8, 153.8], [16, 16], LW_Y, ls=(0, DASH))
+    ax.text(MARGIN_R, 16, f"y = g + jb, dashed: {values}", fontsize=8, color=LABEL_Y, ha="right", va="center")
 
 
 def main():
-    out = sys.argv[1] if len(sys.argv) > 1 else "smith_diagram_A4.pdf"
+    out = sys.argv[1] if len(sys.argv) > 1 else OUTPUT
     draw_chart()
     draw_impedance_labels()
     draw_admittance_scales()
     draw_axis_names()
     # λ az adó felé: 0 a bal szélen, óramutató járásával egyezően, teljes kör = 0,5 λ
-    draw_ring(R_LAMBDA, 250, lambda k: 180 - 1.44 * k, lambda k: f"{k * .002:.2f}".replace(".", ","))
+    draw_ring(R_LAMBDA, 250, lambda k: 180 - 1.44 * k, lambda k: f"{k * .002:.2f}")
     draw_ring(R_ANGLE, 180, lambda k: 2 * k, lambda k: num(2 * k if k <= 90 else 2 * k - 360) + "°")
     draw_radial_scales()
     draw_texts()
-    fig.savefig(out)
+    # dátum nélkül az újragenerálás nem okoz fölösleges változást a gitben
+    fig.savefig(out, metadata={"Title": "Smith chart", "CreationDate": None})
     print("Kész:", out)
 
 

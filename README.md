@@ -7,6 +7,7 @@ távolságra, és ki hallotta valójában a jelemet.
 | --- | --- |
 | A dipól melyik része számít a legtöbbet? | [Árameloszlás és kisugárzott energia](#dipólantenna-árameloszlás-és-kisugárzott-energia) |
 | Milyen magasra tegyem a dipólt? | [NEC-szimuláció](#milyen-magasra-tedd-nec-szimuláció) |
+| Hogyan illesszem az antennát? | [Smith-diagram és L-tag](#smith-diagram-és-antennaillesztés) |
 | Milyen frekvencián érek el egy adott távolságot? | [`src/frequencies`](#muf-luf-kalkulátor) |
 | Mely kontinenseken és milyen jelszinttel vettek? | [RBN-statisztikák](#rbn-statisztikák-ki-hallott-engem) |
 
@@ -100,6 +101,35 @@ python3 nec/dipole.py      # kiírja a táblázatokat, és újrarajzolja az ábr
 Más sávhoz a szkript elején írd át a `FREQUENCY` értékét. A hullámhosszban megadott magasságokra az
 eredmény nagyjából minden sávon hasonló, de a talaj hatása változik a frekvenciával.
 
+## Smith-diagram és antennaillesztés
+
+A [`smith_diagram.pdf`](Smith%20diagram/smith_diagram.pdf) nyomtatható, A4-es, angol feliratú Smith-diagram. Egyszerre
+mutatja az impedanciát (folytonos vonal) és az admittanciát (szaggatott vonal), ezért a soros és a párhuzamos
+elemek hatása ugyanazon a lapon követhető.
+
+- **A körskálák** belülről kifelé: normált reaktancia, normált szuszceptancia, a tápvonal normált hossza
+  (l/λ, az antennától az adó felé), a reflexiós tényező szöge.
+- **Az alsó skálák** a középponttól mért távolságból adják meg a |Γ|, az SWR, a visszavert teljesítmény és a
+  reflexiós csillapítás értékét. Körzővel közvetlenül átmérhetők a diagramról.
+
+Nyomtasd **100%-os méretben** (ne „laphoz igazítva”). A diagram sugara ekkor 76 mm.
+
+A PDF-et a [`smith_diagram.py`](Smith%20diagram/smith_diagram.py) rajzolja; a vonalak, a színek és a
+feliratok a szkript elején állíthatók:
+
+```bash
+sudo apt install python3-numpy python3-matplotlib fonts-crosextra-carlito
+python3 "Smith diagram/smith_diagram.py"      # újrarajzolja a PDF-et
+```
+
+A címek betűtípusa, a [Crimson Text](https://fonts.google.com/specimen/Crimson+Text) a repóban van
+([OFL licenc](Smith%20diagram/fonts/OFL.txt)), nem kell telepíteni.
+
+Az illesztéshez átkapcsolható L-tag használható: a kondenzátor az adó oldalára kerül, ha az antenna
+ellenállása 50 Ω-nál kisebb, különben az antenna oldalára.
+
+![Átkapcsolható L-tag kapcsolási rajza](Antenna%20tuner/atkapcsolhato_l_tag_kapcsolasi_rajz.png)
+
 ## MUF-LUF kalkulátor
 
 Az [`src/frequencies`](src/frequencies) egy ionogramról leolvasott három értékből kiszámolja, hogy egy
@@ -189,6 +219,8 @@ Szerver nélkül, SQLite-tal is megy: [`RBN_stats.md`](RBN_stats.md).
 | [`RBN_stats.md`](RBN_stats.md) | Ugyanez SQLite-ra |
 | [`src/frequencies`](src/frequencies), [`tests`](tests) | MUF-LUF kalkulátor (C#) és a tesztjei |
 | [`nec/dipole.py`](nec/dipole.py) | A dipól NEC-szimulációja (Python, `nec2c`) |
+| [`Smith diagram`](Smith%20diagram) | Nyomtatható Smith-diagram és a generátora (Python) |
+| [`Antenna tuner`](Antenna%20tuner) | Az átkapcsolható L-tag kapcsolási rajza |
 
 ## Licenc
 
